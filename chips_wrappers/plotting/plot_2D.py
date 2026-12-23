@@ -10,6 +10,20 @@ import sys
 from matplotlib.colors import LogNorm, Normalize
 # plt.rcParams.update({'font.size': 24})
 
+def get_cmap(name):
+    """Return the colourmap `name`, on any matplotlib version.
+
+    matplotlib.cm.get_cmap was deprecated in 3.7 and removed in 3.9. The colormaps
+    registry (matplotlib.colormaps) exists from 3.5; pyplot.get_cmap exists in every
+    version, so it is the fallback for the older ones. Callers should .copy() the
+    result before changing it (set_under etc.), as the registry may hand out shared
+    instances on older versions."""
+    try:
+        return mpl.colormaps[name]
+    except AttributeError:  # matplotlib < 3.5 has no colormaps registry
+        return plt.get_cmap(name)
+
+
 def save_or_plot(fig, output_plot_name, plot_mode):
     """Either save the figure to the given file name `output_plot_name`,
     or call plt.show(), based on whether plot_mode == 'png' or
@@ -107,19 +121,7 @@ def plot_wedge_cut(self):
 def create_positives_cmap(args, set_under_colour=False):
     """Sets up a colourmap (cmap) with a log10 normalisation based on the input
     arguments. Optionally, sets anything under zero to a specific colour"""
-    # Version-agnostic way to get colormap that works on any matplotlib version
-    try:
-        # Try the new way first (matplotlib >= 3.6)
-        import matplotlib.pyplot as plt
-        cmap = plt.get_cmap("Spectral_r").copy()
-    except AttributeError:
-        try:
-            # Try the colormaps registry (matplotlib >= 3.5)
-            import matplotlib.colormaps as cm
-            cmap = cm.get_cmap("Spectral_r").copy()
-        except (ImportError, AttributeError):
-            # Fall back to the old way (matplotlib < 3.6)
-            cmap = mpl.cm.get_cmap("Spectral_r").copy()
+    cmap = get_cmap("Spectral_r").copy()
 
     if args.plot_type == '2D_Ratio_Diff' or args.plot_type == '2D_ratio_diff':
         upper = np.ceil(np.log10(args.max_power_r))
@@ -541,8 +543,7 @@ def plot_2D_ratio_on_ax(twoD_ps_ratio_array, extent, ax, fig, polarisation,
     else:
         norm = LogNorm(args.min_power,args.max_power)
 
-    cmap = mpl.cm.get_cmap('RdBu').copy()
-    # cmap = mpl.cm.get_cmap('RdBu')
+    cmap = get_cmap('RdBu').copy()
 
     # if set_under_colour:
     # cmap.set_under('Grey')
